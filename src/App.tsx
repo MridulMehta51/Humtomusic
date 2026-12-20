@@ -6,9 +6,10 @@ import * as Tone from "tone";
 import { playNote,scheduleNotes,setupAudio,stopAudio } from "./audio";
 import type { Instrument,Note,Project } from "./types";
 import VoiceConversionPanel from "./VoiceConversionPanel";
+import type { VoiceInstrument } from "./voice-conversion";
 const NAMES=["C","C♯","D","D♯","E","F","F♯","G","G♯","A","A♯","B"];const nameOf=(m:number)=>`${NAMES[((m%12)+12)%12]}${Math.floor(m/12)-1}`;const uid=()=>Math.random().toString(36).slice(2,10);
 const initial:Project={name:"Midnight idea",bpm:108,key:"C Major",notes:[60,64,67,72,69,67].map((m,i)=>({id:uid(),midi:m,start:[0,1,2,3,5,6][i],duration:i===3||i===5?1.5:1,velocity:.8}))};
-const instruments:{id:Instrument;name:string;desc:string}[]=[{id:"synth",name:"Analog synth",desc:"Wide · warm"},{id:"piano",name:"Grand piano",desc:"Expressive · acoustic"},{id:"pluck",name:"Plucked string",desc:"Bright · percussive"},{id:"bass",name:"Deep bass",desc:"Low · rounded"}];
+const instruments:{id:Instrument;name:string;desc:string}[]=[{id:"synth",name:"Analog synth",desc:"Wide · warm"},{id:"piano",name:"Grand piano",desc:"Expressive · acoustic"},{id:"pluck",name:"Plucked string",desc:"Bright · percussive"},{id:"bass",name:"Deep bass",desc:"Low · rounded"},{id:"violin",name:"Violin",desc:"Expressive · sustained"}];
 export default function App(){
  const [project,setProject]=useState<Project>(initial),[instrument,setInstrument]=useState<Instrument>("synth"),[playing,setPlaying]=useState(false),[listening,setListening]=useState(false),[detected,setDetected]=useState("—"),[confidence,setConfidence]=useState(0),[activeTab,setActiveTab]=useState<"studio"|"library">("studio"),[toast,setToast]=useState(""),[selected,setSelected]=useState<string[]>([]),[snap,setSnap]=useState(1),[volume,setVolume]=useState(78);
  const audioRef=useRef<AudioContext|null>(null),rafRef=useRef<number>(0),streamRef=useRef<MediaStream|null>(null);const notes=project.notes;const maxBeat=Math.max(16,...notes.map(n=>n.start+n.duration));const visibleBeats=Math.max(16,Math.ceil(maxBeat/4)*4);
