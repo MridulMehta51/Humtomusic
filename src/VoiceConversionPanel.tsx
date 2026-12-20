@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { AudioLines, FileAudio, Mic, Pause, Play, Radio, Square, UploadCloud } from 'lucide-react';
+import { AudioLines, FileAudio, Mic, Play, Radio, Square, UploadCloud } from 'lucide-react';
 import './voice-conversion.css';
 import { playVoiceAsInstrument, stopVoiceInstrument, transcribeVoice, type DetectedNote, type VoiceInstrument } from './voice-conversion';
 
@@ -15,7 +15,6 @@ export default function VoiceConversionPanel() {
   const [fileName, setFileName] = useState('');
   const [busy, setBusy] = useState(false);
   const [recording, setRecording] = useState(false);
-  const [playing, setPlaying] = useState(false);
   const [error, setError] = useState('');
   const [speed, setSpeed] = useState(1);
   const recorder = useRef<MediaRecorder | null>(null);
@@ -30,7 +29,7 @@ export default function VoiceConversionPanel() {
   }, []);
 
   async function convert(blob: Blob, name: string) {
-    setBusy(true); setError(''); setPlaying(false); stopVoiceInstrument();
+    setBusy(true); setError(''); stopVoiceInstrument();
     try {
       const detected = await transcribeVoice(blob);
       setNotes(detected); setFileName(name);
@@ -60,7 +59,7 @@ export default function VoiceConversionPanel() {
   function stopRecording() { recorder.current?.stop(); setRecording(false); }
   async function play() {
     if (!notes.length) return;
-    try { await playVoiceAsInstrument(notes, instrument, speed); setPlaying(true); }
+    try { await playVoiceAsInstrument(notes, instrument, speed); }
     catch (e) { setError(e instanceof Error ? e.message : 'Audio playback failed.'); }
   }
   function stop() { stopVoiceInstrument(); setPlaying(false); }
