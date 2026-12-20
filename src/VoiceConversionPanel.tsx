@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { AudioLines, FileAudio, Mic, Pause, Play, Radio, Square, UploadCloud } from 'lucide-react';
+import './voice-conversion.css';
 import { playVoiceAsInstrument, stopVoiceInstrument, transcribeVoice, type DetectedNote, type VoiceInstrument } from './voice-conversion';
 
 const choices: { id: VoiceInstrument; label: string }[] = [
