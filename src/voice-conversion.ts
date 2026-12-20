@@ -127,7 +127,7 @@ export async function playVoiceAsInstrument(
   for (const note of events) {
     Tone.Transport.schedule(time => {
       synth.triggerAttackRelease(
-        Tone.Frequency(note.midi, 'midi'),
+        Tone.Frequency(note.midi, 'midi').toFrequency(),
         note.duration,
         time,
         Math.min(1, Math.max(0.12, note.confidence)),
@@ -152,7 +152,7 @@ function makeInstrument(instrument: VoiceInstrument): Tone.PolySynth {
   const presets: Record<
     VoiceInstrument,
     {
-      wave: Tone.ToneOscillatorType;
+      wave: 'sine' | 'triangle' | 'sawtooth';
       attack: number;
       decay: number;
       sustain: number;
@@ -164,7 +164,7 @@ function makeInstrument(instrument: VoiceInstrument): Tone.PolySynth {
     guitar: { wave: 'triangle', attack: 0.004, decay: 0.24, sustain: 0.02, release: 0.4, filter: 4200 },
     flute: { wave: 'sine', attack: 0.08, decay: 0.12, sustain: 0.82, release: 0.25, filter: 7000 },
     violin: { wave: 'sawtooth', attack: 0.12, decay: 0.18, sustain: 0.78, release: 0.35, filter: 3200 },
-    bass: { wave: 'fatsawtooth', attack: 0.012, decay: 0.2, sustain: 0.5, release: 0.28, filter: 900 },
+    bass: { wave: 'sawtooth', attack: 0.012, decay: 0.2, sustain: 0.5, release: 0.28, filter: 900 },
     synth: { wave: 'fatsawtooth', attack: 0.018, decay: 0.16, sustain: 0.55, release: 0.6, filter: 5200 },
   };
 
