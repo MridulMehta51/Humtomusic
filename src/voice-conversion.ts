@@ -25,6 +25,7 @@ type PitchFrame = {
 };
 
 let activeVoiceSynth: Tone.PolySynth | null = null;
+let activeVoiceFilter: Tone.Filter | null = null;
 
 export async function transcribeVoice(blob: Blob): Promise<DetectedNote[]> {
   if (!blob.size) return [];
@@ -138,6 +139,8 @@ export async function playVoiceAsInstrument(
   Tone.Transport.schedule(() => {
     if (activeVoiceSynth === synth) {
       activeVoiceSynth = null;
+      activeVoiceFilter?.dispose();
+      activeVoiceFilter = null;
       synth.dispose();
     }
   }, end);
@@ -179,6 +182,7 @@ function makeInstrument(instrument: VoiceInstrument): Tone.PolySynth {
   const filter = new Tone.Filter(preset.filter, 'lowpass');
   voice.connect(filter);
   filter.toDestination();
+  activeVoiceFilter = filter;
   return voice;
 }
 
@@ -189,4 +193,6 @@ export function stopVoiceInstrument(): void {
     activeVoiceSynth.dispose();
     activeVoiceSynth = null;
   }
+  activeVoiceFilter?.dispose();
+  activeVoiceFilter = null;
 }
