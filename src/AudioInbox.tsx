@@ -78,7 +78,7 @@ export default function AudioInbox() {
     });
     const data = await response.json();
     if (!response.ok) throw new Error(data.message || `GitHub upload failed (${response.status}). Check token permissions.`);
-    return { name, path, url: data.content?.html_url || `https://github.com/${OWNER}/${REPO}/blob/${BRANCH}/${path}` };
+    return { name, path, url: data.content?.download_url || `https://raw.githubusercontent.com/${OWNER}/${REPO}/${BRANCH}/${path}` };
   }
 
   async function uploadSource() {
