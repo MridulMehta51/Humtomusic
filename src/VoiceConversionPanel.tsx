@@ -41,7 +41,7 @@ export default function VoiceConversionPanel() {
 
   useEffect(() => () => {
     stream.current?.getTracks().forEach(track => track.stop());
-    if (recorder.current?.state === 'recording') recorder.current.stop();
+    if (recorder.current?.state === 'recording') { recorder.current.onstop = null; recorder.current.stop(); }
     if (playbackTimer.current !== null) window.clearTimeout(playbackTimer.current);
     stopVoiceInstrument();
   }, []);
