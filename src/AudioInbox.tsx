@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import { AudioLines, Check, Copy, ExternalLink, FileAudio, Mic, Square, UploadCloud } from 'lucide-react';
+import './audio-inbox.css';
 
 const OWNER = 'MridulMehta51';
 const REPO = 'Humtomusic';
@@ -26,6 +27,7 @@ function toBase64(file: Blob): Promise<string> {
 export default function AudioInbox() {
   const [token, setToken] = useState('');
   const [file, setFile] = useState<File | Blob | null>(null);
+  const [instrument, setInstrument] = useState('piano');
   const [fileName, setFileName] = useState('');
   const [resultFile, setResultFile] = useState<File | null>(null);
   const [source, setSource] = useState<UploadItem | null>(null);
@@ -95,7 +97,7 @@ export default function AudioInbox() {
   }
 
   const prompt = source
-    ? `Please use this audio recording as the source: ${source.url}\n\nConvert the hummed/sung melody into a clean, musical ${'piano'} instrument performance. Preserve the original melody, timing and note lengths; avoid adding notes. Return an actual downloadable audio file (WAV preferred), not just a description or MIDI. If direct audio generation is unavailable, provide the best practical alternative and explain the limitation.`
+    ? `Please use this audio recording as the source: ${source.url}\n\nConvert the hummed/sung melody into a clean, musical ${instrument} instrument performance. Preserve the original melody, timing and note lengths; avoid adding notes. Return an actual downloadable audio file (WAV preferred), not just a description or MIDI. If direct audio generation is unavailable, provide the best practical alternative and explain the limitation.`
     : '';
   async function copyPrompt() {
     try { await navigator.clipboard.writeText(prompt); }
@@ -117,7 +119,7 @@ export default function AudioInbox() {
         {source && <p className="audio-success"><Check size={15}/> Uploaded: <a href={source.url} target="_blank" rel="noreferrer">{source.path}</a></p>}
       </div>
       <div className="audio-pipeline-card"><span className="audio-step">02 / CHATGPT HANDOFF</span><h3>Ask ChatGPT to convert it</h3><p>After uploading, copy the prompt and open ChatGPT. Attachments are not sent automatically.</p>
-        <button className="audio-primary" disabled={!source} onClick={copyPrompt}><Copy size={15}/> Copy conversion prompt</button>
+        <label className="audio-instrument">Target instrument<select value={instrument} onChange={e=>setInstrument(e.target.value)}>{['piano','guitar','violin','flute','cello','saxophone','trumpet','marimba','bass','orchestral strings'].map(v=><option key={v} value={v}>{v}</option>)}</select></label><button className="audio-primary" disabled={!source} onClick={copyPrompt}><Copy size={15}/> Copy conversion prompt</button>
         <a className="audio-secondary" href="https://chatgpt.com/" target="_blank" rel="noreferrer">Open ChatGPT <ExternalLink size={14}/></a>
         {source && <textarea readOnly value={prompt} rows={5}/>}
       </div>
