@@ -16,7 +16,9 @@ const noteName = (m: number) =>
   ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'][((m % 12) + 12) % 12] +
   (Math.floor(m / 12) - 1);
 
-export default function VoiceConversionPanel() {
+type VoiceConversionPanelProps = { onImportNotes: (notes: DetectedNote[]) => void };
+
+export default function VoiceConversionPanel({ onImportNotes }: VoiceConversionPanelProps) {
   const [instrument, setInstrument] = useState<VoiceInstrument>('piano');
   const [notes, setNotes] = useState<DetectedNote[]>([]);
   const [fileName, setFileName] = useState('');
@@ -226,6 +228,7 @@ export default function VoiceConversionPanel() {
                 {playing ? <Pause size={15} /> : <Play size={15} fill="currentColor" />}
                 {playing ? 'Pause playback' : `Play as ${instrument}`}
               </button>
+              <button className="vc-stop" onClick={() => onImportNotes(notes)} disabled={busy || !notes.length}>Add to piano roll</button>
               <button className="vc-stop" onClick={stopPlayback} disabled={!playing}>
                 <Square size={14} /> Stop
               </button>
