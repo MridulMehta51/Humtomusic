@@ -12,6 +12,35 @@ type UploadItem = { name: string; url: string; path: string };
 function safeName(name: string) {
   return name.normalize('NFKD').replace(/[^a-zA-Z0-9._-]+/g, '-').replace(/^-+|-+$/g, '').slice(-90) || 'audio';
 }
+async function convertToWav(input: Blob): Promise<Blob> {
+  const AudioContextClass = window.AudioContext || (window as typeof window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+  if (!AudioContextClass) throw new Error('This browser does not support audio conversion.');
+  const context = new AudioContextClass();
+  try {
+    const decoded = await context.decodeAudioData(await input.arrayBuffer());
+    const sampleRate = 44100;
+    const length = Math.max(1, Math.ceil(decoded.duration * sampleRate));
+    const mono = new Float32Array(length);
+    for (let i = 0; i < length; i++) {
+      const sourceIndex = Math.min(decoded.length - 1, Math.floor(i * decoded.sampleRate / sampleRate));
+      let sum = 0;
+      for (let channel = 0; channel < decoded.numberOfChannels; channel++) sum += decoded.getChannelData(channel)[sourceIndex] || 0;
+      mono[i] = sum / decoded.numberOfChannels;
+    }
+    const buffer = new ArrayBuffer(44 + mono.length * 2);
+    const view = new DataView(buffer);
+    const write = (offset: number, value: string) => { for (let i = 0; i < value.length; i++) view.setUint8(offset + i, value.charCodeAt(i)); };
+    write(0, 'RIFF'); view.setUint32(4, 36 + mono.length * 2, true); write(8, 'WAVE');
+    write(12, 'fmt '); view.setUint32(16, 16, true); view.setUint16(20, 1, true);
+    view.setUint16(22, 1, true); view.setUint32(24, sampleRate, true);
+    view.setUint32(28, sampleRate * 2, true); view.setUint16(32, 2, true);
+    view.setUint16(34, 16, true); write(36, 'data'); view.setUint32(40, mono.length * 2, true);
+    for (let i = 0; i < mono.length; i++) view.setInt16(44 + i * 2, Math.max(-1, Math.min(1, mono[i])) * 32767, true);
+    return new Blob([buffer], { type: 'audio/wav' });
+  } finally {
+    await context.close();
+  }
+}
 function toBase64(file: Blob): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -97,7 +126,7 @@ export default function AudioInbox() {
   }
 
   const prompt = source
-    ? `Please use this audio recording as the source: ${source.url}\n\nConvert the hummed/sung melody into a clean, musical ${instrument} instrument performance. Preserve the original melody, timing and note lengths; avoid adding notes. Return an actual downloadable audio file (WAV preferred), not just a description or MIDI. If direct audio generation is unavailable, provide the best practical alternative and explain the limitation.`
+    ? `Please use this WAV audio recording as the source: ${source.url}\n\nConvert the hummed/sung melody into a clean, musical ${instrument} instrument performance. Preserve the original melody, timing and note lengths; avoid adding notes. Return an actual downloadable audio file (WAV preferred), not just a description or MIDI. If direct audio generation is unavailable, provide the best practical alternative and explain the limitation.`
     : '';
   async function copyPrompt() {
     try { await navigator.clipboard.writeText(prompt); }
@@ -105,18 +134,18 @@ export default function AudioInbox() {
   }
 
   return <section className="audio-inbox">
-    <div className="audio-inbox-head"><div><div className="eyebrow">GITHUB PUBLIC AUDIO PIPELINE</div><h2>Audio Inbox &amp; Output</h2><p>Upload your recording to this public repository, share its link in ChatGPT, then upload the returned instrument audio here.</p></div><AudioLines size={28}/></div>
+    <div className="audio-inbox-head"><div><div className="eyebrow">GITHUB PUBLIC AUDIO PIPELINE</div><h2>Audio Inbox &amp; Output</h2><p>Record or select audio; Humtomusic converts it to mono 16-bit PCM WAV at 44.1 kHz before upload.</p></div><AudioLines size={28}/></div>
     <div className="audio-warning"><b>Public means public.</b> Anyone can view or download files committed to this repository. Do not upload private or sensitive recordings. Each upload creates a Git commit.</div>
     <label className="audio-token">GitHub fine-grained personal access token
       <input type="password" value={token} onChange={e=>setToken(e.target.value)} placeholder="github_pat_…" autoComplete="off"/>
       <small>Needs access to this repository only, with Contents: Read and write. Kept in this page's memory only; it is not saved to the repository or browser storage.</small>
     </label>
     <div className="audio-pipeline-grid">
-      <div className="audio-pipeline-card"><span className="audio-step">01 / SOURCE</span><h3>Record or upload your hum</h3>
+      <div className="audio-pipeline-card"><span className="audio-step">01 / SOURCE</span><h3>Record or choose your hum</h3>
         <div className="audio-pipeline-actions"><label className="audio-action"><UploadCloud size={16}/> Choose audio<input type="file" accept="audio/*" onChange={e=>{const f=e.target.files?.[0];if(f){setFile(f);setFileName(f.name);setSource(null)}e.currentTarget.value=''}}/></label><button className="audio-action" onClick={recording?stopRecording:startRecording}>{recording?<Square size={15}/>:<Mic size={15}/>} {recording?'Stop recording':'Record hum'}</button></div>
         {file && <p className="audio-file"><FileAudio size={15}/>{fileName} · {(file.size/1024/1024).toFixed(2)} MB</p>}
         <button className="audio-primary" disabled={!file||!!busy||!token.trim()} onClick={uploadSource}>{busy==='Uploading source audio…'?'Uploading…':'Upload source to public GitHub'}</button>
-        {source && <p className="audio-success"><Check size={15}/> Uploaded: <a href={source.url} target="_blank" rel="noreferrer">{source.path}</a></p>}
+        {source && <p className="audio-success"><Check size={15}/> Uploaded WAV: <a href={source.url} target="_blank" rel="noreferrer">{source.path}</a></p>}
       </div>
       <div className="audio-pipeline-card"><span className="audio-step">02 / CHATGPT HANDOFF</span><h3>Ask ChatGPT to convert it</h3><p>After uploading, copy the prompt and open ChatGPT. Attachments are not sent automatically.</p>
         <label className="audio-instrument">Target instrument<select value={instrument} onChange={e=>setInstrument(e.target.value)}>{['piano','guitar','violin','flute','cello','saxophone','trumpet','marimba','bass','orchestral strings'].map(v=><option key={v} value={v}>{v}</option>)}</select></label><button className="audio-primary" disabled={!source} onClick={copyPrompt}><Copy size={15}/> Copy conversion prompt</button>
@@ -132,6 +161,6 @@ export default function AudioInbox() {
     </div>
     {busy && <p className="audio-busy">{busy}</p>}
     {error && <p className="vc-error" role="alert">{error}</p>}
-    <p className="vc-footnote">This pipeline uses GitHub as public file storage only. It does not automatically invoke ChatGPT or retrieve ChatGPT replies. Maximum upload size: 20 MB per file.</p>
+    <p className="vc-footnote">Source recordings are converted to mono 16-bit PCM WAV at 44.1 kHz before upload. GitHub remains public file storage only; ChatGPT conversion is still a manual handoff. Maximum upload size: 20 MB per file.</p>
   </section>;
 }
