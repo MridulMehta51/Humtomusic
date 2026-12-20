@@ -112,9 +112,15 @@ export default function AudioInbox() {
 
   async function uploadSource() {
     if (!file) return;
-    setBusy('Uploading source audio…'); setError('');
-    try { setSource(await upload(file, fileName || 'hum-recording.webm')); }
-    catch (e) { setError(e instanceof Error ? e.message : 'Upload failed.'); }
+    setBusy('Converting recording to WAV…'); setError('');
+    try {
+      const wav = await convertToWav(file);
+      const baseName = (fileName || 'hum-recording')
+        .replace(/\\.(webm|ogg|mp3|m4a|mp4|aac|flac|wav)$/i, '')
+        .replace(/\\s*\\(will upload as WAV\\)$/i, '');
+      setBusy('Uploading WAV source…');
+      setSource(await upload(wav, `${baseName}.wav`));
+    } catch (e) { setError(e instanceof Error ? e.message : 'Audio conversion or upload failed.'); }
     finally { setBusy(''); }
   }
   async function uploadOutput() {
