@@ -165,7 +165,7 @@ function makeInstrument(instrument: VoiceInstrument): Tone.PolySynth {
     flute: { wave: 'sine', attack: 0.08, decay: 0.12, sustain: 0.82, release: 0.25, filter: 7000 },
     violin: { wave: 'sawtooth', attack: 0.12, decay: 0.18, sustain: 0.78, release: 0.35, filter: 3200 },
     bass: { wave: 'sawtooth', attack: 0.012, decay: 0.2, sustain: 0.5, release: 0.28, filter: 900 },
-    synth: { wave: 'fatsawtooth', attack: 0.018, decay: 0.16, sustain: 0.55, release: 0.6, filter: 5200 },
+    synth: { wave: 'sawtooth', attack: 0.018, decay: 0.16, sustain: 0.55, release: 0.6, filter: 5200 },
   };
 
   const preset = presets[instrument];
